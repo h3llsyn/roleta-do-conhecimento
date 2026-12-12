@@ -34,7 +34,7 @@ flowchart LR
 1. **Girar:** a roleta revela uma categoria e um assunto específico, com nível de dificuldade.
 2. **Preparar:** escolha o tempo de pesquisa e de apresentação.
 3. **Pesquisar:** com cronômetro, anotações, fontes e seis perguntas-guia.
-4. **Ensinar:** explique o tema como se fosse para uma turma, com a opção de esconder as anotações.
+4. **Ensinar:** explique o tema como se fosse para uma turma, com a opção de esconder as anotações e de gravar a voz.
 5. **Avaliar:** dê notas a si mesmo em seis critérios e registre o que aprendeu.
 6. **Acompanhar:** veja histórico, estatísticas e sequência de dias.
 
@@ -50,6 +50,7 @@ flowchart LR
 | 🔁 **Sem repetição** | Um tema só volta depois que os disponíveis no filtro saírem |
 | 🎁 **Desafio surpresa** | Uma missão secreta aparece na hora de apresentar |
 | ⏱️ **Cronômetros** | Iniciar, pausar, reiniciar e aviso sonoro no fim |
+| 🎙️ **Gravação de voz** | Ouça sua apresentação antes de se avaliar e depois, no histórico |
 | 📚 **Histórico** | Busca, consulta de anotações e notas antigas |
 | ⭐ **Interesses** | Lista de temas para aprofundar depois |
 | 🌓 **Modo claro e escuro** | Layout para computador e celular |
@@ -82,7 +83,7 @@ Depois, abra o `index.html` da pasta criada.
 
 ## 🔒 Seus dados
 
-Tudo é salvo no `localStorage` do seu navegador, sem cadastro e sem envio a servidores. Limpar os dados de navegação apaga o histórico, então exporte um backup em **Ajustes** de vez em quando.
+Tudo é salvo no `localStorage` do seu navegador, sem cadastro e sem envio a servidores. As gravações ficam no `IndexedDB` do mesmo navegador e não entram no backup, mas podem ser baixadas uma a uma. Limpar os dados de navegação apaga o histórico, então exporte um backup em **Ajustes** de vez em quando.
 
 ## 🛠️ Por dentro
 
@@ -94,6 +95,7 @@ Para adicionar assuntos, edite a lista `CATEGORIAS` no `index.html`. Cada catego
 
 - A avaliação é preenchida por você: o site não ouve nem analisa a apresentação.
 - A pesquisa é feita por você, com um atalho para o Google.
+- A gravação exige permissão de microfone e se perde se a página for fechada antes de parar.
 - O navegador pode atrasar ou bloquear o alarme com a aba em segundo plano ou a tela bloqueada.
 - Testado no Chromium. Firefox, Safari e celulares reais ainda não foram testados.
 

@@ -334,7 +334,7 @@ function dialogo(html,botoes){
   d.showModal();
   return new Promise(res=>{ resolverDlg=res; });
 }
-function fecharDlg(v){ const r=resolverDlg; resolverDlg=null; $("#dlg").close(); pararAlarme(); if(r) r(v); }
+function fecharDlg(v){ const r=resolverDlg; resolverDlg=null; $("#dlg").querySelectorAll("audio").forEach(x=>x.pause()); $("#dlg").close(); pararAlarme(); if(r) r(v); }
 $("#dlg").addEventListener("click",e=>{ const b=e.target.closest("[data-dlg]"); if(b) fecharDlg(b.dataset.dlg); });
 $("#dlg").addEventListener("cancel",e=>{ e.preventDefault(); fecharDlg(null); });
 const confirmar = async (titulo,texto,sim) => await dialogo(`<h3>${titulo}</h3><p>${texto}</p>`,[["nao","Voltar"],["sim",sim,"primario"]])==="sim";
@@ -375,6 +375,7 @@ function tique(){
   if(a){
     for(const [r,nome] of [[a.pesq,"pesquisa"],[a.apres,"apresentação"]]){
       if(r.fim && Date.now()>=r.fim){
+        if(r===a.apres) pararGravacao();
         pausar(r); salvar(); render();
         tocarAlarme();
         dialogo(`<div class="centro"><div style="font-size:3.5rem">⏰</div><h2>O tempo acabou!</h2><p>Sua ${nome} chegou ao fim.</p></div>`,[["ok","Entendi","primario"]]);
@@ -391,6 +392,101 @@ function tique(){
   chip.hidden=!mostrar;
   if(mostrar) chip.textContent="⏱ "+relogioTxt(restante(r));
   document.title = (r&&r.fim ? relogioTxt(restante(r))+" · " : "")+"Roleta do Conhecimento";
+}
+
+/* ===== GRAVAÇÃO DE VOZ (o áudio fica só neste navegador, no IndexedDB) ===== */
+let banco=null, gravacao=null, pedindoMic=false;
+const semBanco=new Map(); /* reserva: se o IndexedDB falhar, o áudio dura até fechar a página */
+const urlsAudio=new Map();
+function abrirBanco(){
+  return banco = banco || new Promise((ok,erro)=>{
+    const q=indexedDB.open("roletaConhecimento",1);
+    q.onupgradeneeded=()=>q.result.createObjectStore("audios");
+    q.onsuccess=()=>ok(q.result); q.onerror=()=>erro(q.error);
+  });
+}
+async function noBanco(modo,operacao){
+  const db=await abrirBanco();
+  return new Promise((ok,erro)=>{
+    const t=db.transaction("audios",modo), q=operacao(t.objectStore("audios"));
+    t.oncomplete=()=>ok(q.result); t.onerror=t.onabort=()=>erro(t.error);
+  });
+}
+function esquecerUrl(id){ if(urlsAudio.has(id)){ URL.revokeObjectURL(urlsAudio.get(id)); urlsAudio.delete(id); } }
+async function guardarAudio(id,blob){
+  esquecerUrl(id);
+  try{ await noBanco("readwrite",o=>o.put(blob,id)); semBanco.delete(id); }
+  catch{ semBanco.set(id,blob); avisar("⚠️ Não consegui salvar o áudio. Baixe-o antes de fechar a página."); }
+}
+async function lerAudio(id){
+  if(semBanco.has(id)) return semBanco.get(id);
+  try{ return await noBanco("readonly",o=>o.get(id)); }catch{ return undefined; }
+}
+async function apagarAudio(id){
+  esquecerUrl(id); semBanco.delete(id);
+  try{ await noBanco("readwrite",o=>o.delete(id)); }catch{}
+}
+async function apagarTodosAudios(){
+  [...urlsAudio.keys()].forEach(esquecerUrl); semBanco.clear();
+  try{ await noBanco("readwrite",o=>o.clear()); }catch{}
+}
+/* Preenche os espaços <div data-audio="id"> com o player, quando houver gravação */
+async function montarPlayers(){
+  for(const el of document.querySelectorAll("[data-audio]")){
+    const id=el.dataset.audio, blob=await lerAudio(id);
+    if(!blob || !el.isConnected) continue;
+    if(!urlsAudio.has(id)) urlsAudio.set(id,URL.createObjectURL(blob));
+    const url=urlsAudio.get(id), ext=blob.type.includes("mp4")?"m4a":blob.type.includes("ogg")?"ogg":"webm";
+    el.innerHTML=`<audio controls preload="metadata" src="${url}" style="width:100%"></audio>
+      <div class="linha" style="margin-top:8px"><a class="btn" href="${url}" download="apresentacao-${esc(id)}.${ext}">⬇ Baixar áudio</a>${el.dataset.apagavel?`<button class="btn perigo" data-acao="apagar-audio" data-id="${esc(id)}">🗑 Apagar gravação</button>`:""}</div>`;
+    /* gravações do navegador vêm sem duração: este salto faz a barra funcionar */
+    const player=el.querySelector("audio");
+    player.onloadedmetadata=()=>{ if(player.duration===Infinity){ player.ontimeupdate=()=>{ player.ontimeupdate=null; player.currentTime=0; }; player.currentTime=1e101; } };
+  }
+}
+async function gravar(){
+  const a=S.ativo;
+  if(!a || gravacao || pedindoMic) return;
+  if(!restante(a.apres)) return avisar("O tempo acabou. Reinicie o cronômetro para gravar de novo.");
+  if(!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) return avisar("Este navegador não permite gravar áudio aqui.");
+  pedindoMic=true; ligarAudio();
+  let fluxo;
+  try{
+    if(await lerAudio(a.id) && !await confirmar("Gravar de novo?","A gravação anterior deste desafio será substituída.","Gravar de novo")) return;
+    fluxo=await navigator.mediaDevices.getUserMedia({audio:true});
+    /* a pessoa pode ter saído da tela enquanto o navegador pedia permissão */
+    if(S.ativo!==a || a.etapa!=="apresentacao" || tela()!=="desafio"){ fluxo.getTracks().forEach(t=>t.stop()); return; }
+    const gravador=new MediaRecorder(fluxo), partes=[];
+    gravador.ondataavailable=e=>{ if(e.data.size) partes.push(e.data); };
+    gravador.onstop=async()=>{
+      fluxo.getTracks().forEach(t=>t.stop());
+      if(gravacao?.gravador===gravador) gravacao=null;
+      /* só salva se o desafio ainda existir (pode ter sido apagado) */
+      if(partes.length && (S.ativo?.id===a.id || S.historico.some(h=>h.id===a.id))) await guardarAudio(a.id,new Blob(partes,{type:gravador.mimeType}));
+      render();
+    };
+    gravador.start(1000);
+    gravacao={gravador,id:a.id};
+    iniciar(a.apres); salvar(); render();
+  }catch{
+    fluxo?.getTracks().forEach(t=>t.stop());
+    avisar("Não consegui usar o microfone. Verifique a permissão do navegador.");
+  }finally{ pedindoMic=false; }
+}
+function pararGravacao(){
+  if(!gravacao) return;
+  const g=gravacao.gravador; gravacao=null;
+  if(g.state!=="inactive") g.stop();
+}
+function blocoGravacao(a){
+  const gravando=gravacao?.id===a.id;
+  return `<div class="cartao"><h3>🎙 Minha gravação</h3>
+    ${gravando?`<p><b style="color:var(--vermelho)">● ${gravacao.gravador.state==="paused"?"Gravação pausada":"Gravando..."}</b></p>
+      <button class="btn primario" data-acao="parar-gravacao" style="margin-top:8px">⏹ Parar e ouvir</button>`
+    :`<p class="suave pequeno" style="margin-bottom:8px">Grave sua apresentação para se ouvir antes da autoavaliação. O áudio fica só neste navegador.</p>
+      <button class="btn primario" data-acao="gravar">🎙 Gravar apresentação</button>
+      <div data-audio="${esc(a.id)}" data-apagavel="1" style="margin-top:12px"></div>`}
+  </div>`;
 }
 
 /* ===== 6. SORTEIO ===== */
@@ -597,6 +693,7 @@ function telaApresentacao(a){
       <p class="suave">Imagine uma turma que nunca ouviu falar do tema.</p>
       <h3 class="destaque">${esc(a.tema)}</h3>
       ${blocoRelogio(a.apres)}</div>
+    ${blocoGravacao(a)}
     <div class="cartao" style="border-color:var(--amarelo)">💬 <b>Explique com suas próprias palavras.</b> Comece dizendo o que é, mostre um exemplo e termine com o mais importante.
       ${a.missao?`<p style="margin-top:8px">🎁 <b>Missão surpresa:</b> ${esc(a.missao)}</p>`:""}</div>
     <div class="cartao"><div class="linha" style="justify-content:space-between"><h3>✍️ Minhas anotações</h3><button class="btn" data-acao="ocultar">${a.ocultar?"👁 Mostrar":"🙈 Ocultar"}</button></div>
@@ -607,6 +704,7 @@ function telaApresentacao(a){
 function telaAvaliacao(a){
   return `<div class="estreito">${passos(3)}<div class="cartao"><h2>Autoavaliação</h2>
     <p class="suave">Quem avalia é você: o site não escuta nem analisa sua fala. Dê uma nota de 0 a 10.</p><br>
+    <div data-audio="${esc(a.id)}" style="margin-bottom:16px"></div>
     ${CRITERIOS.map((c,i)=>`<fieldset style="border:0"><legend><b>${c}</b></legend><div class="notas-num">${Array.from({length:11},(_,n)=>`<label><input type="radio" name="c${i}" value="${n}" data-campo="nota" data-i="${i}" ${a.aval.notas[i]===n?"checked":""}><span>${n}</span></label>`).join("")}</div></fieldset>`).join("")}
     <div class="pilha">${REFLEXOES.map((r,i)=>`<label class="campo">${r}<textarea data-campo="reflexao" data-i="${i}">${esc(a.aval.textos[i])}</textarea></label>`).join("")}</div>
     <div class="linha centro" style="margin-top:18px"><button class="btn" data-acao="voltar-apresentacao">← Voltar</button><button class="btn primario grande" data-acao="concluir">Concluir desafio</button></div>
@@ -628,15 +726,18 @@ function telaHistorico(){
 async function detalhe(id){
   const h=S.historico.find(x=>x.id===id); if(!h) return;
   const bloco=(t,c)=>`<h3 style="margin-top:14px">${t}</h3>${c}`;
-  const r=await dialogo(`<div style="max-height:62vh;overflow:auto;overflow-wrap:anywhere">${etiquetas(h)}<h2 style="margin-top:8px">${esc(h.tema)}</h2>
+  const resposta=dialogo(`<div style="max-height:62vh;overflow:auto;overflow-wrap:anywhere">${etiquetas(h)}<h2 style="margin-top:8px">${esc(h.tema)}</h2>
     <p class="suave pequeno">${dataTxt(h.data)} · ${h.status==="abandonado"?"abandonado":"concluído"} · pesquisa ${duracaoTxt(h.pesqMs)} · apresentação ${duracaoTxt(h.apresMs)}</p>
     ${h.status==="concluido"?bloco(`Nota ${nota1(h.media||0)}`,CRITERIOS.map((c,i)=>`<div class="linha pequeno" style="justify-content:space-between"><span>${c}</span><b>${h.aval.notas[i]??"-"}</b></div>`).join("")):""}
+    <div data-audio="${esc(h.id)}" style="margin-top:14px"></div>
     ${bloco("Anotações",`<p class="pre">${esc(h.notas)||"—"}</p>`)}
     ${REFLEXOES.map((q,i)=>h.aval.textos[i]?bloco(q,`<p class="pre">${esc(h.aval.textos[i])}</p>`):"").join("")}
     ${bloco("Fontes",listaFontes(h,false))}</div>`,
     [["fechar","Fechar","primario"],["interesse",salvo(h.tema)?"⭐ Salvo":"☆ Aprender mais"],["excluir","Excluir","perigo"]]);
+  montarPlayers();
+  const r=await resposta;
   if(r==="interesse" && !salvo(h.tema)){ alternarInteresse(h.tema); render(); }
-  if(r==="excluir" && await confirmar("Excluir registro?","Essa ação não pode ser desfeita.","Excluir")){ S.historico=S.historico.filter(x=>x.id!==id); salvar(); render(); }
+  if(r==="excluir" && await confirmar("Excluir registro?","Essa ação não pode ser desfeita.","Excluir")){ S.historico=S.historico.filter(x=>x.id!==id); salvar(); await apagarAudio(id); render(); }
 }
 
 function telaProgresso(){
@@ -683,7 +784,7 @@ function telaAjustes(){
       <label class="campo">Pesquisa${seletor("padPesq",c.tPesq,c.padPesq)}</label><label class="campo">Apresentação${seletor("padApres",c.tApres,c.padApres)}</label></div>
       <label class="check"><input type="checkbox" data-campo="som" ${c.som?"checked":""}><span>Tocar sons</span></label>
       <div><button class="btn" data-acao="testar-som">🔔 Testar alarme</button></div></div>
-    <div class="cartao pilha"><h3>Meus dados</h3><p class="suave pequeno">Tudo fica salvo só neste navegador. Limpar os dados de navegação apaga o histórico, então exporte um backup de vez em quando.</p>
+    <div class="cartao pilha"><h3>Meus dados</h3><p class="suave pequeno">Tudo fica salvo só neste navegador. Limpar os dados de navegação apaga o histórico, então exporte um backup de vez em quando. As gravações de áudio não entram no backup: baixe as que quiser guardar.</p>
       <div class="linha"><button class="btn" data-acao="exportar">⬇ Exportar backup</button><label class="btn">⬆ Importar backup<input type="file" accept="application/json,.json" data-campo="importar" hidden></label><button class="btn perigo" data-acao="apagar">Apagar tudo</button></div></div></div>`;
 }
 
@@ -692,11 +793,13 @@ function render(){
   document.documentElement.dataset.tema=S.cfg.tema;
   $("#nav").innerHTML=TELAS.map(([id,ic,n])=>`<button data-acao="ir" data-v="${id}" class="${id===v?"ativo":""}" ${id===v?'aria-current="page"':""}><span>${ic}</span> ${n}</button>`).join("");
   $("#app").innerHTML=({inicio:telaInicio,desafio:telaDesafio,historico:telaHistorico,progresso:telaProgresso,interesses:telaInteresses,ajustes:telaAjustes})[v]();
+  montarPlayers();
   tique();
 }
 
 /* ===== 8. AÇÕES ===== */
 function mudarEtapa(etapa){
+  pararGravacao();
   pausar(S.ativo.pesq); pausar(S.ativo.apres);
   S.ativo.etapa=etapa; salvar(); render(); scrollTo(0,0);
 }
@@ -705,14 +808,16 @@ const ACOES = {
   tema:()=>{ S.cfg.tema=S.cfg.tema==="escuro"?"claro":"escuro"; salvar(); document.documentElement.dataset.tema=S.cfg.tema; },
   girar, "girar-outro":girar,
   comecar:()=>{ const a=S.ativo; a.pesq=novoRelogio(a.minPesq); a.apres=novoRelogio(a.minApres); mudarEtapa("pesquisa"); },
-  iniciar:()=>{ ligarAudio(); iniciar(relogioDaEtapa(S.ativo)); salvar(); render(); },
-  pausar:()=>{ pausar(relogioDaEtapa(S.ativo)); salvar(); render(); },
-  reiniciar:()=>{ reiniciar(relogioDaEtapa(S.ativo)); salvar(); render(); },
+  iniciar:()=>{ ligarAudio(); if(gravacao?.gravador.state==="paused") gravacao.gravador.resume(); iniciar(relogioDaEtapa(S.ativo)); salvar(); render(); },
+  pausar:()=>{ if(gravacao?.gravador.state==="recording") gravacao.gravador.pause(); pausar(relogioDaEtapa(S.ativo)); salvar(); render(); },
+  reiniciar:()=>{ pararGravacao(); reiniciar(relogioDaEtapa(S.ativo)); salvar(); render(); },
   mais:()=>{ const r=relogioDaEtapa(S.ativo), rodando=!!r.fim; pausar(r); r.rest+=60000; r.dur=Math.max(r.dur,r.rest); if(rodando) iniciar(r); salvar(); render(); },
   apresentar:()=>mudarEtapa("apresentacao"),
   "voltar-pesquisa":()=>mudarEtapa("pesquisa"),
   "voltar-apresentacao":()=>mudarEtapa("apresentacao"),
   avaliar:()=>mudarEtapa("avaliacao"),
+  gravar, "parar-gravacao":()=>{ pausar(S.ativo.apres); salvar(); pararGravacao(); render(); },
+  "apagar-audio":async el=>{ const id=el.dataset.id; if(await confirmar("Apagar gravação?","Essa ação não pode ser desfeita.","Apagar")){ await apagarAudio(id); render(); } },
   ocultar:()=>{ S.ativo.ocultar=!S.ativo.ocultar; salvar(); render(); },
   "tirar-fonte":el=>{ S.ativo.fontes.splice(+el.dataset.i,1); salvar(); render(); },
   interesse:el=>{ alternarInteresse(el.dataset.t); render(); },
@@ -744,7 +849,7 @@ const ACOES = {
     const l=document.createElement("a"); l.href=url; l.download=`roleta-backup-${diaLocal(new Date())}.json`; l.click();
     setTimeout(()=>URL.revokeObjectURL(url),1000);
   },
-  apagar:async()=>{ if(await confirmar("Apagar tudo?","Histórico, interesses e ajustes serão removidos deste navegador.","Apagar")){ S=PADRAO(); salvar(); ir("inicio"); } }
+  apagar:async()=>{ if(await confirmar("Apagar tudo?","Histórico, gravações, interesses e ajustes serão removidos deste navegador.","Apagar")){ pararGravacao(); S=PADRAO(); salvar(); await apagarTodosAudios(); ir("inicio"); } }
 };
 
 document.addEventListener("click",e=>{
@@ -803,7 +908,8 @@ document.addEventListener("submit",e=>{
     salvar(); render(); avisar("Tempos salvos.");
   }
 });
-addEventListener("hashchange",()=>{ render(); scrollTo(0,0); });
+addEventListener("hashchange",()=>{ if(tela()!=="desafio" && gravacao){ if(S.ativo) pausar(S.ativo.apres); salvar(); pararGravacao(); } render(); scrollTo(0,0); });
+addEventListener("beforeunload",e=>{ if(gravacao){ e.preventDefault(); e.returnValue=""; } });
 /* Mantém duas abas abertas em sincronia */
 addEventListener("storage",e=>{ if(e.key===CHAVE){ S=carregar(); render(); } });
 setInterval(tique,250);
