@@ -414,34 +414,51 @@ async function noBanco(modo,operacao){
 }
 function esquecerUrl(id){ if(urlsAudio.has(id)){ URL.revokeObjectURL(urlsAudio.get(id)); urlsAudio.delete(id); } }
 async function guardarAudio(id,blob){
-  esquecerUrl(id);
-  try{ await noBanco("readwrite",o=>o.put(blob,id)); semBanco.delete(id); }
-  catch{ semBanco.set(id,blob); avisar("⚠️ Não consegui salvar o áudio. Baixe-o antes de fechar a página."); }
+  const chave=id+"#"+Date.now();
+  try{ await noBanco("readwrite",o=>o.put(blob,chave)); }
+  catch{ semBanco.set(chave,blob); avisar("⚠️ Não consegui salvar o áudio. Baixe-o antes de fechar a página."); }
 }
 async function lerAudio(id){
   if(semBanco.has(id)) return semBanco.get(id);
   try{ return await noBanco("readonly",o=>o.get(id)); }catch{ return undefined; }
 }
-async function apagarAudio(id){
-  esquecerUrl(id); semBanco.delete(id);
-  try{ await noBanco("readwrite",o=>o.delete(id)); }catch{}
+async function apagarAudio(chave){
+  esquecerUrl(chave); semBanco.delete(chave);
+  try{ await noBanco("readwrite",o=>o.delete(chave)); }catch{}
+}
+/* Gravações de um desafio, da mais antiga para a mais nova */
+async function audiosDe(id){
+  let chaves=[];
+  try{ chaves=await noBanco("readonly",o=>o.getAllKeys()); }catch{}
+  return [...new Set([...chaves,...semBanco.keys()])].filter(k=>k===id||k.startsWith(id+"#")).sort();
 }
 async function apagarTodosAudios(){
   [...urlsAudio.keys()].forEach(esquecerUrl); semBanco.clear();
   try{ await noBanco("readwrite",o=>o.clear()); }catch{}
 }
-/* Preenche os espaços <div data-audio="id"> com o player, quando houver gravação */
+/* Preenche os espaços <div data-audio="id"> com um player para cada gravação */
 async function montarPlayers(){
   for(const el of document.querySelectorAll("[data-audio]")){
-    const id=el.dataset.audio, blob=await lerAudio(id);
-    if(!blob || !el.isConnected) continue;
-    if(!urlsAudio.has(id)) urlsAudio.set(id,URL.createObjectURL(blob));
-    const url=urlsAudio.get(id), ext=blob.type.includes("mp4")?"m4a":blob.type.includes("ogg")?"ogg":"webm";
-    el.innerHTML=`<audio controls preload="metadata" src="${url}" style="width:100%"></audio>
-      <div class="linha" style="margin-top:8px"><a class="btn" href="${url}" download="apresentacao-${esc(id)}.${ext}">⬇ Baixar áudio</a>${el.dataset.apagavel?`<button class="btn perigo" data-acao="apagar-audio" data-id="${esc(id)}">🗑 Apagar gravação</button>`:""}</div>`;
+    const id=el.dataset.audio, itens=[];
+    for(const chave of await audiosDe(id)){
+      const blob=await lerAudio(chave);
+      if(!blob) continue;
+      if(!urlsAudio.has(chave)) urlsAudio.set(chave,URL.createObjectURL(blob));
+      itens.push({chave,blob,url:urlsAudio.get(chave)});
+    }
+    if(!el.isConnected) continue;
+    el.innerHTML=itens.map(({chave,blob,url},i)=>{
+      const ext=blob.type.includes("mp4")?"m4a":blob.type.includes("ogg")?"ogg":"webm";
+      const quando=+chave.split("#")[1];
+      return `<div style="margin-top:12px"><p class="pequeno"><b>Gravação ${i+1}</b>${quando?` <span class="suave">· ${new Date(quando).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"})}</span>`:""}</p>
+        <audio controls preload="metadata" src="${url}" style="width:100%"></audio>
+        <div class="linha" style="margin-top:6px"><a class="btn" href="${url}" download="apresentacao-${esc(chave.replace("#","-"))}.${ext}">⬇ Baixar</a>${el.dataset.apagavel?`<button class="btn perigo" data-acao="apagar-audio" data-id="${esc(chave)}">🗑 Apagar</button>`:""}</div></div>`;
+    }).join("");
     /* gravações do navegador vêm sem duração: este salto faz a barra funcionar */
-    const player=el.querySelector("audio");
-    player.onloadedmetadata=()=>{ if(player.duration===Infinity){ player.ontimeupdate=()=>{ player.ontimeupdate=null; player.currentTime=0; }; player.currentTime=1e101; } };
+    el.querySelectorAll("audio").forEach(player=>{
+      player.onloadedmetadata=()=>{ if(player.duration===Infinity){ player.ontimeupdate=()=>{ player.ontimeupdate=null; player.currentTime=0; }; player.currentTime=1e101; } };
+      player.onplay=()=>document.querySelectorAll("audio").forEach(x=>{ if(x!==player) x.pause(); });
+    });
   }
 }
 async function gravar(){
@@ -452,7 +469,6 @@ async function gravar(){
   pedindoMic=true; ligarAudio();
   let fluxo;
   try{
-    if(await lerAudio(a.id) && !await confirmar("Gravar de novo?","A gravação anterior deste desafio será substituída.","Gravar de novo")) return;
     fluxo=await navigator.mediaDevices.getUserMedia({audio:true});
     /* a pessoa pode ter saído da tela enquanto o navegador pedia permissão */
     if(S.ativo!==a || a.etapa!=="apresentacao" || tela()!=="desafio"){ fluxo.getTracks().forEach(t=>t.stop()); return; }
@@ -483,7 +499,7 @@ function blocoGravacao(a){
   return `<div class="cartao"><h3>🎙 Minha gravação</h3>
     ${gravando?`<p><b style="color:var(--vermelho)">● ${gravacao.gravador.state==="paused"?"Gravação pausada":"Gravando..."}</b></p>
       <button class="btn primario" data-acao="parar-gravacao" style="margin-top:8px">⏹ Parar e ouvir</button>`
-    :`<p class="suave pequeno" style="margin-bottom:8px">Grave sua apresentação para se ouvir antes da autoavaliação. O áudio fica só neste navegador.</p>
+    :`<p class="suave pequeno" style="margin-bottom:8px">Grave quantas vezes quiser e compare antes da autoavaliação. O áudio fica só neste navegador.</p>
       <button class="btn primario" data-acao="gravar">🎙 Gravar apresentação</button>
       <div data-audio="${esc(a.id)}" data-apagavel="1" style="margin-top:12px"></div>`}
   </div>`;
@@ -723,21 +739,49 @@ function itensHistorico(){
 function telaHistorico(){
   return `<div class="cartao pilha"><h2>Histórico</h2><input type="text" data-campo="busca" value="${esc(busca)}" placeholder="Buscar por assunto, categoria ou anotação" aria-label="Buscar no histórico"><div id="itens">${itensHistorico()}</div></div>`;
 }
+/* Tentativas do mesmo assunto, da mais antiga para a mais nova */
+const tentativas = tema => S.historico.filter(h=>h.tema===tema).reverse();
+const variacao = d => Math.abs(d)<.05 ? "= igual" : (d>0?"▲ +":"▼ −")+nota1(Math.abs(d));
+function blocoEvolucao(h){
+  const todas=tentativas(h.tema);
+  if(todas.length<2) return `<div data-audio="${esc(h.id)}" style="margin-top:14px"></div>`;
+  const feitas=todas.filter(x=>x.status==="concluido");
+  let comparacao="";
+  if(feitas.length>1){
+    const a=feitas[0], b=feitas.at(-1);
+    comparacao=`<p class="pequeno suave">Primeira → mais recente</p>`+CRITERIOS.map((c,i)=>`<div class="linha pequeno" style="justify-content:space-between"><span>${c}</span><b>${a.aval.notas[i]??"-"} → ${b.aval.notas[i]??"-"}</b></div>`).join("");
+  }
+  return `<h3 style="margin-top:14px">📈 Minha evolução neste assunto</h3>${comparacao}
+    ${todas.map((x,i)=>{
+      const antes=todas.slice(0,i).filter(y=>y.status==="concluido").at(-1);
+      return `<div style="background:var(--cartao2);border-radius:14px;padding:10px 12px;margin-top:10px">
+        <div class="linha" style="justify-content:space-between"><b>${i+1}ª tentativa · ${dataTxt(x.data)}</b>${x.id===h.id?`<span class="pequeno suave">aberta agora</span>`:`<button class="btn" data-dlg="ver:${esc(x.id)}">Ver</button>`}</div>
+        <p class="pequeno">${x.status==="concluido"?`Nota ${nota1(x.media||0)}${antes?" · "+variacao(x.media-antes.media):""}`:"Abandonado"}</p>
+        <div data-audio="${esc(x.id)}"></div></div>`;
+    }).join("")}`;
+}
+async function praticar(tema,cat,dif){
+  if(S.ativo?.tema===tema) return ir("desafio");
+  if(!await podeSubstituir()) return;
+  abandonar(); S.ativo=criarDesafio(tema,cat,dif); salvar(); ir("desafio");
+}
 async function detalhe(id){
   const h=S.historico.find(x=>x.id===id); if(!h) return;
   const bloco=(t,c)=>`<h3 style="margin-top:14px">${t}</h3>${c}`;
   const resposta=dialogo(`<div style="max-height:62vh;overflow:auto;overflow-wrap:anywhere">${etiquetas(h)}<h2 style="margin-top:8px">${esc(h.tema)}</h2>
     <p class="suave pequeno">${dataTxt(h.data)} · ${h.status==="abandonado"?"abandonado":"concluído"} · pesquisa ${duracaoTxt(h.pesqMs)} · apresentação ${duracaoTxt(h.apresMs)}</p>
     ${h.status==="concluido"?bloco(`Nota ${nota1(h.media||0)}`,CRITERIOS.map((c,i)=>`<div class="linha pequeno" style="justify-content:space-between"><span>${c}</span><b>${h.aval.notas[i]??"-"}</b></div>`).join("")):""}
-    <div data-audio="${esc(h.id)}" style="margin-top:14px"></div>
+    ${blocoEvolucao(h)}
     ${bloco("Anotações",`<p class="pre">${esc(h.notas)||"—"}</p>`)}
     ${REFLEXOES.map((q,i)=>h.aval.textos[i]?bloco(q,`<p class="pre">${esc(h.aval.textos[i])}</p>`):"").join("")}
     ${bloco("Fontes",listaFontes(h,false))}</div>`,
-    [["fechar","Fechar","primario"],["interesse",salvo(h.tema)?"⭐ Salvo":"☆ Aprender mais"],["excluir","Excluir","perigo"]]);
+    [["praticar","🔁 Praticar de novo","primario"],["fechar","Fechar"],["interesse",salvo(h.tema)?"⭐ Salvo":"☆ Aprender mais"],["excluir","Excluir","perigo"]]);
   montarPlayers();
   const r=await resposta;
+  if(r?.startsWith("ver:")) return detalhe(r.slice(4));
+  if(r==="praticar") return praticar(h.tema,h.cat,h.dif);
   if(r==="interesse" && !salvo(h.tema)){ alternarInteresse(h.tema); render(); }
-  if(r==="excluir" && await confirmar("Excluir registro?","Essa ação não pode ser desfeita.","Excluir")){ S.historico=S.historico.filter(x=>x.id!==id); salvar(); await apagarAudio(id); render(); }
+  if(r==="excluir" && await confirmar("Excluir registro?","Essa ação não pode ser desfeita.","Excluir")){ S.historico=S.historico.filter(x=>x.id!==id); salvar(); for(const k of await audiosDe(id)) await apagarAudio(k); render(); }
 }
 
 function telaProgresso(){
@@ -748,12 +792,14 @@ function telaProgresso(){
   const max=Math.max(...dias.map(d=>d.ms),1);
   const barra=(r,v,p)=>`<div style="margin-bottom:10px"><div class="linha pequeno" style="justify-content:space-between"><span>${r}</span><b>${v}</b></div><div class="barra"><i style="width:${p}%"></i></div></div>`;
   const porCat=CATEGORIAS.map((k,i)=>({k,n:c.filter(h=>h.cat===i).length})).filter(x=>x.n).sort((a,b)=>b.n-a.n);
+  const repetidos=[...new Set(c.map(h=>h.tema))].map(t=>c.filter(h=>h.tema===t)).filter(l=>l.length>1);
   return `<div class="pilha"><h2>Meu progresso</h2>
     <div class="stats">${cartaoStat(e.feitos,"desafios concluídos")}${cartaoStat(e.assuntos,"assuntos estudados")}${cartaoStat(duracaoTxt(e.tempo),"tempo total")}${cartaoStat("🔥 "+e.seq,"sequência atual")}${cartaoStat("🏆 "+e.melhor,"melhor sequência")}${cartaoStat(e.media===null?"—":nota1(e.media),"nota média")}</div>
     <div class="duas">
       <div class="cartao"><h3>Minutos nos últimos 7 dias</h3><div class="grafico">${dias.map(d=>`<div><b>${Math.round(d.ms/60000)}</b><i style="height:${70*d.ms/max}%"></i>${d.r}</div>`).join("")}</div></div>
       <div class="cartao"><h3>Média por habilidade</h3>${c.length?CRITERIOS.map((n,i)=>{const v=c.map(h=>h.aval.notas[i]).filter(x=>x!==null); const m=v.length?v.reduce((a,b)=>a+b,0)/v.length:0; return barra(n,nota1(m),m*10);}).join(""):`<p class="suave">Conclua um desafio para ver.</p>`}</div>
     </div>
+    <div class="cartao"><h3>🔁 Assuntos que você repetiu</h3>${repetidos.length?`<ul class="lista">${repetidos.map(l=>{ const ult=l[0], pri=l.at(-1); return `<li class="item"><div><b>${esc(ult.tema)}</b><br><span class="suave pequeno">${l.length} tentativas · ${nota1(pri.media||0)} → ${nota1(ult.media||0)} · ${variacao(ult.media-pri.media)}</span></div><button class="btn" data-acao="detalhe" data-id="${esc(ult.id)}">Comparar</button></li>`; }).join("")}</ul>`:`<p class="suave">Abra um desafio no histórico e use "Praticar de novo" para acompanhar sua evolução.</p>`}</div>
     <div class="cartao"><h3>Categorias exploradas: ${porCat.length} de ${CATEGORIAS.length}</h3>${porCat.length?porCat.map(x=>barra(x.k.icone+" "+x.k.nome,x.n,100*x.n/porCat[0].n)).join(""):`<p class="suave">Ainda nenhuma.</p>`}</div></div>`;
 }
 
@@ -827,20 +873,19 @@ const ACOES = {
     const faltam=CRITERIOS.filter((_,i)=>a.aval.notas[i]===null);
     if(faltam.length){ avisar("Falta a nota de: "+faltam.join(", ")); return; }
     const media=a.aval.notas.reduce((s,n)=>s+n,0)/CRITERIOS.length;
+    const anterior=concluidos().find(h=>h.tema===a.tema);
     registrar(a,"concluido",media); S.ativo=null; salvar(); ir("inicio");
     const geral = media>=9?["🏆","Excelente!","Você dominou o tema. Que tal tentar um nível mais difícil?"]
       : media>=7?["🎉","Muito bom!","Boa base. Uma revisão rápida vai fixar ainda mais."]
       : media>=5?["💪","No caminho!","Revise os pontos difíceis e explique de novo em voz alta."]
       : ["🌱","Primeiro contato feito","Guarde nos interesses e volte com calma: aprender leva mais de uma rodada."];
     const menor=Math.min(...a.aval.notas), foco=CRITERIOS[a.aval.notas.indexOf(menor)];
-    await dialogo(`<div class="centro"><div style="font-size:3.5rem">${geral[0]}</div><h2>${geral[1]}</h2><div class="relogio">${nota1(media)}</div><p>${geral[2]}</p><p class="suave pequeno" style="margin-top:8px">Para a próxima, foque em: <b>${foco}</b> (${menor}).</p></div>`,[["ok","Fechar","primario"]]);
+    await dialogo(`<div class="centro"><div style="font-size:3.5rem">${geral[0]}</div><h2>${geral[1]}</h2><div class="relogio">${nota1(media)}</div><p>${geral[2]}</p>${anterior?`<p style="margin-top:8px">Neste assunto: <b>${nota1(anterior.media||0)} → ${nota1(media)}</b> (${variacao(media-anterior.media)})</p>`:""}<p class="suave pequeno" style="margin-top:8px">Para a próxima, foque em: <b>${foco}</b> (${menor}).</p></div>`,[["ok","Fechar","primario"]]);
   },
   detalhe:el=>detalhe(el.dataset.id),
   estudar:async el=>{
     const i=S.interesses.find(x=>x.tema===el.dataset.t); if(!i) return;
-    if(S.ativo?.tema===i.tema) return ir("desafio");
-    if(!await podeSubstituir()) return;
-    abandonar(); S.ativo=criarDesafio(i.tema,i.cat,i.dif); salvar(); ir("desafio");
+    await praticar(i.tema,i.cat,i.dif);
   },
   "testar-som":()=>{ if(!S.cfg.som) return avisar("Os sons estão desativados."); tocarAlarme(); setTimeout(pararAlarme,500); },
   "tempos-padrao":()=>{ const p=PADRAO().cfg; Object.assign(S.cfg,{tPesq:p.tPesq,tApres:p.tApres,padPesq:p.padPesq,padApres:p.padApres}); salvar(); render(); avisar("Tempos restaurados."); },

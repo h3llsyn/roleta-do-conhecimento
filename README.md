@@ -50,7 +50,8 @@ flowchart LR
 | 🔁 **Sem repetição** | Um tema só volta depois que os disponíveis no filtro saírem |
 | 🎁 **Desafio surpresa** | Uma missão secreta aparece na hora de apresentar |
 | ⏱️ **Cronômetros** | Iniciar, pausar, reiniciar e aviso sonoro no fim |
-| 🎙️ **Gravação de voz** | Ouça sua apresentação antes de se avaliar e depois, no histórico |
+| 🎙️ **Gravação de voz** | Várias gravações por desafio, para ouvir antes de se avaliar e depois |
+| 📈 **Evolução por assunto** | Pratique o mesmo tema de novo e compare notas e gravações |
 | 📚 **Histórico** | Busca, consulta de anotações e notas antigas |
 | ⭐ **Interesses** | Lista de temas para aprofundar depois |
 | 🌓 **Modo claro e escuro** | Layout para computador e celular |
