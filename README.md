@@ -33,7 +33,7 @@ flowchart LR
 
 1. **Girar:** a roleta revela uma categoria e um assunto específico, com nível de dificuldade.
 2. **Preparar:** escolha o tempo de pesquisa e de apresentação.
-3. **Pesquisar:** com cronômetro, anotações, fontes e seis perguntas-guia.
+3. **Pesquisar:** com cronômetro, anotações, fontes e um roteiro de seis perguntas.
 4. **Ensinar:** explique o tema como se fosse para uma turma, com a opção de esconder as anotações e de gravar a voz.
 5. **Avaliar:** dê notas a si mesmo em seis critérios e registre o que aprendeu.
 6. **Acompanhar:** veja histórico, estatísticas e sequência de dias, e pratique um assunto de novo para comparar.
@@ -51,6 +51,8 @@ flowchart LR
 | 🎁 **Desafio surpresa** | Uma missão secreta aparece na hora de apresentar |
 | ⏱️ **Cronômetros** | Iniciar, pausar, reiniciar e aviso sonoro no fim |
 | 🎙️ **Gravação de voz** | Várias gravações por desafio, para ouvir antes de se avaliar e depois |
+| 🤖 **Parecer de IA (opcional)** | Envie a gravação ao Gemini e compare com a sua autoavaliação |
+| 🧭 **Roteiro de pesquisa** | Seis perguntas com dicas e buscas prontas |
 | 📈 **Evolução por assunto** | Pratique o mesmo tema de novo e compare notas e gravações |
 | 📚 **Histórico** | Busca, consulta de anotações e notas antigas |
 | ⭐ **Interesses** | Lista de temas para aprofundar depois |
@@ -84,7 +86,15 @@ Depois, abra o `index.html` da pasta criada.
 
 ## 🔒 Seus dados
 
-Tudo é salvo no `localStorage` do seu navegador, sem cadastro e sem envio a servidores. As gravações ficam no `IndexedDB` do mesmo navegador e não entram no backup, mas podem ser baixadas uma a uma. Limpar os dados de navegação apaga o histórico, então exporte um backup em **Ajustes** de vez em quando.
+Tudo é salvo no `localStorage` do seu navegador, sem cadastro. Nada é enviado a servidores, a não ser que você peça a avaliação por IA. As gravações ficam no `IndexedDB` do mesmo navegador e não entram no backup, mas podem ser baixadas uma a uma. Limpar os dados de navegação apaga o histórico, então exporte um backup em **Ajustes** de vez em quando.
+
+## 🤖 Avaliação por IA (opcional)
+
+1. Crie uma chave no [Google AI Studio](https://aistudio.google.com/apikey).
+2. No site, abra **Ajustes → Avaliação por IA** e salve a chave.
+3. Grave a apresentação, faça a autoavaliação e clique em **Avaliar com IA**.
+
+A chave fica só no seu navegador. O áudio é enviado ao Google e, no uso gratuito, pode ser usado para melhorar os produtos deles e revisado por pessoas. Os [termos do Gemini](https://ai.google.dev/gemini-api/terms) exigem **18 anos ou mais**.
 
 ## 🛠️ Por dentro
 
@@ -94,7 +104,7 @@ Para adicionar assuntos, edite a lista `CATEGORIAS` no `index.html`. Cada catego
 
 ## ⚠️ Limitações
 
-- A avaliação é preenchida por você: o site grava a sua voz, mas não analisa a apresentação.
+- A avaliação por IA depende de internet e de uma chave própria, tem limites de uso e pode errar.
 - A pesquisa é feita por você, com um atalho para o Google.
 - A gravação exige permissão de microfone e se perde se a página for fechada antes de parar.
 - O navegador pode atrasar ou bloquear o alarme com a aba em segundo plano ou a tela bloqueada.
