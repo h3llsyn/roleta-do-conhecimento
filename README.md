@@ -109,6 +109,7 @@ Para adicionar assuntos, edite a lista `CATEGORIAS` no `index.html`. Cada catego
 - A gravação exige permissão de microfone e se perde se a página for fechada antes de parar.
 - O navegador pode atrasar ou bloquear o alarme com a aba em segundo plano ou a tela bloqueada.
 - Testado no Chromium. Firefox, Safari e celulares reais ainda não foram testados.
+- A integração com o Gemini foi testada apenas com respostas simuladas.
 
 ## 🤖 Uso de inteligência artificial
 
