@@ -36,7 +36,7 @@ flowchart LR
 3. **Pesquisar:** com cronômetro, anotações, fontes e seis perguntas-guia.
 4. **Ensinar:** explique o tema como se fosse para uma turma, com a opção de esconder as anotações e de gravar a voz.
 5. **Avaliar:** dê notas a si mesmo em seis critérios e registre o que aprendeu.
-6. **Acompanhar:** veja histórico, estatísticas e sequência de dias.
+6. **Acompanhar:** veja histórico, estatísticas e sequência de dias, e pratique um assunto de novo para comparar.
 
 <div align="center">
 <img src="docs/pesquisa.png" alt="Etapa de pesquisa no modo escuro, com cronômetro, anotações e perguntas-guia" width="820">
@@ -47,7 +47,7 @@ flowchart LR
 | | |
 |---|---|
 | 🎯 **180 assuntos** | 20 categorias, em três níveis de dificuldade |
-| 🔁 **Sem repetição** | Um tema só volta depois que os disponíveis no filtro saírem |
+| 🔁 **Sem repetição** | A roleta só repete um tema depois que os disponíveis no filtro saírem |
 | 🎁 **Desafio surpresa** | Uma missão secreta aparece na hora de apresentar |
 | ⏱️ **Cronômetros** | Iniciar, pausar, reiniciar e aviso sonoro no fim |
 | 🎙️ **Gravação de voz** | Várias gravações por desafio, para ouvir antes de se avaliar e depois |
@@ -94,7 +94,7 @@ Para adicionar assuntos, edite a lista `CATEGORIAS` no `index.html`. Cada catego
 
 ## ⚠️ Limitações
 
-- A avaliação é preenchida por você: o site não ouve nem analisa a apresentação.
+- A avaliação é preenchida por você: o site grava a sua voz, mas não analisa a apresentação.
 - A pesquisa é feita por você, com um atalho para o Google.
 - A gravação exige permissão de microfone e se perde se a página for fechada antes de parar.
 - O navegador pode atrasar ou bloquear o alarme com a aba em segundo plano ou a tela bloqueada.
