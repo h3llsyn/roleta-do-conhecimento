@@ -220,7 +220,15 @@ const CATEGORIAS = [
 {nome:"Temas Surpresa",curto:"Surpresa",icone:"🎁",cor:"#a21caf",foco:"Assunto fora do comum: descubra por que alguém se interessaria por ele.",
  f:["Como é feito o chocolate?","Como surgiu o xadrez?","Como os astronautas vivem na Estação Espacial?"],
  i:["Como funciona o efeito placebo?","Como surgiu o alfabeto?","Como funcionam as ilusões de ótica?"],
- a:["O que é a teoria dos jogos?","O que é a teoria do caos e o efeito borboleta?","Como linguistas decifram escritas antigas?"]}
+ a:["O que é a teoria dos jogos?","O que é a teoria do caos e o efeito borboleta?","Como linguistas decifram escritas antigas?"]},
+{nome:"Teorias que Explicam o Mundo",curto:"Teorias",icone:"🔬",cor:"#4338ca",foco:"Descubra quem propôs a teoria, o que ela tenta explicar e o que os críticos dizem.",
+ f:["O que é a pirâmide de necessidades de Maslow?","O que é a teoria das inteligências múltiplas?","O que são os seis graus de separação?","O que é o efeito Dunning-Kruger?","O que é a lei de Murphy e por que ela parece funcionar?","O que é a teoria das cinco linguagens do amor?"],
+ i:["O que é a teoria das janelas quebradas?","O que é a espiral do silêncio?","O que é a teoria da aprendizagem social de Bandura?","O que é a tragédia dos comuns?","O que é o estado de fluxo (flow)?","O que é o número de Dunbar?"],
+ a:["O que é a teoria da autodeterminação?","O que é a teoria da agulha hipodérmica na comunicação?","O que é a zona de desenvolvimento proximal de Vygotsky?","O que é a teoria da perspectiva sobre decisões com risco?","O que é a teoria ator-rede?","O que é a modernidade líquida de Bauman?"]},
+{nome:"Causa e Efeito (estilo TCC)",curto:"Causa e efeito",icone:"🔗",cor:"#b91c1c",foco:"Procure pesquisas sobre a relação entre as duas coisas e diferencie o que aparece junto do que realmente causa.",
+ f:["Como a música afeta a concentração?","Como as cores influenciam o que compramos?","Como o sono afeta a memória?","Como o uso do celular à noite afeta o sono?","Como ter um animal de estimação afeta o bem-estar?","Como o hábito de ler afeta o vocabulário?"],
+ i:["Como as redes sociais afetam a autoestima?","Como o trabalho remoto afeta a produtividade?","Como as telas afetam o desenvolvimento das crianças?","Como o design de um aplicativo afeta os hábitos de quem usa?","Como as áreas verdes afetam a vida nas cidades?","Como a gamificação afeta a aprendizagem?"],
+ a:["Como os algoritmos de recomendação afetam nossas opiniões?","Como a inteligência artificial afeta as vagas para quem está começando?","Como a desigualdade social afeta o desempenho escolar?","Como as mudanças climáticas afetam a produção de alimentos?","Como a desinformação afeta a confiança na ciência?","Como o transporte público afeta a qualidade de vida?"]}
 ];
 const DIF = {f:"Fácil", i:"Intermediário", a:"Avançado"};
 const DESAFIO_DIF = {f:"Explique o essencial com um bom exemplo.", i:"Conecte causas, funcionamento e consequências.", a:"Separe o que é consenso do que ainda é debatido e cite fontes confiáveis."};
@@ -242,7 +250,8 @@ const PERGUNTAS = [
 /* Em algumas categorias, a terceira pergunta muda para fazer mais sentido */
 const PASSO_HISTORIA = {p:"O que aconteceu, em ordem?", d:"Monte três pontos: o que causou, o que aconteceu e o que mudou depois.", b:"causas e consequências linha do tempo"};
 const PASSO_IDEIAS = {p:"Qual é a ideia principal e o que dizem contra ela?", d:"Anote o argumento central e pelo menos uma crítica ou opinião diferente.", b:"argumentos e críticas"};
-const perguntasDe = cat => PERGUNTAS.map((q,i)=> i!==2 ? q : [3,4].includes(cat) ? PASSO_HISTORIA : [10,9].includes(cat) ? PASSO_IDEIAS : q);
+const PASSO_EFEITO = {p:"Como uma coisa afeta a outra?", d:"Explique o caminho entre as duas e o que as pesquisas encontraram. Aparecer junto não prova que uma causa a outra.", b:"pesquisa estudo artigo efeitos"};
+const perguntasDe = cat => PERGUNTAS.map((q,i)=> i!==2 ? q : [3,4].includes(cat) ? PASSO_HISTORIA : [9,10,20].includes(cat) ? PASSO_IDEIAS : cat===21 ? PASSO_EFEITO : q);
 const CRITERIOS = ["Compreensão do assunto","Qualidade da pesquisa","Capacidade de explicar","Clareza na comunicação","Memorização","Confiança durante a apresentação"];
 const REFLEXOES = ["O que aprendi hoje?","Qual foi a parte mais difícil?","O que ainda preciso estudar?","Qual informação mais me surpreendeu?"];
 
@@ -710,7 +719,7 @@ function roda(){
   const pt=(a,r)=>{ const rad=(a-90)*Math.PI/180; return (r*Math.cos(rad)).toFixed(2)+" "+(r*Math.sin(rad)).toFixed(2); };
   const fatias=CATEGORIAS.map((c,i)=>`<path d="M0 0 L${pt(i*passo,R)} A${R} ${R} 0 0 1 ${pt((i+1)*passo,R)} Z" fill="${c.cor}" stroke="#fff" stroke-width="1.5"><title>${c.nome}</title></path>
     <text transform="rotate(${i*passo+passo/2-90})" x="${R-9}" y="4" text-anchor="end">${c.curto} ${c.icone}</text>`).join("");
-  return `<div class="palco"><div class="ponteiro"></div><svg id="roda" viewBox="-200 -200 400 400" role="img" aria-label="Roleta com 20 categorias">
+  return `<div class="palco"><div class="ponteiro"></div><svg id="roda" viewBox="-200 -200 400 400" role="img" aria-label="Roleta com ${CATEGORIAS.length} categorias">
     <circle r="198" fill="#4c1d95"/><g id="disco" style="transform:rotate(${S.rotacao}deg)">${fatias}</g>
     <circle r="34" fill="#fff"/><text y="11" text-anchor="middle" font-size="32">🎓</text></svg></div>`;
 }

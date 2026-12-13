@@ -46,7 +46,7 @@ flowchart LR
 
 | | |
 |---|---|
-| 🎯 **180 assuntos** | 20 categorias, em três níveis de dificuldade |
+| 🎯 **216 assuntos** | 22 categorias, incluindo teorias e temas estilo TCC, em três níveis de dificuldade |
 | 🔁 **Sem repetição** | A roleta só repete um tema depois que os disponíveis no filtro saírem |
 | 🎁 **Desafio surpresa** | Uma missão secreta aparece na hora de apresentar |
 | ⏱️ **Cronômetros** | Iniciar, pausar, reiniciar e aviso sonoro no fim |
@@ -60,9 +60,9 @@ flowchart LR
 | 💾 **Backup** | Exportação e importação dos seus dados em JSON |
 
 <details>
-<summary><b>🗂️ Ver as 20 categorias</b></summary>
+<summary><b>🗂️ Ver as 22 categorias</b></summary>
 
-Ciência e Física · Biologia e Corpo Humano · Psicologia e Comportamento · História Mundial · História do Brasil · Geografia e Culturas · Astronomia e Universo · Tecnologia e Inteligência Artificial · Economia e Dinheiro · Política e Sociedade · Filosofia e Pensamento · Artes, Música e Literatura · Arquitetura e Engenharia · Direito e Cidadania · Saúde e Bem-estar · Animais e Natureza · Mistérios e Curiosidades · Invenções e Descobertas · Conhecimentos Gerais e Cotidianos · Temas Surpresa
+Ciência e Física · Biologia e Corpo Humano · Psicologia e Comportamento · História Mundial · História do Brasil · Geografia e Culturas · Astronomia e Universo · Tecnologia e Inteligência Artificial · Economia e Dinheiro · Política e Sociedade · Filosofia e Pensamento · Artes, Música e Literatura · Arquitetura e Engenharia · Direito e Cidadania · Saúde e Bem-estar · Animais e Natureza · Mistérios e Curiosidades · Invenções e Descobertas · Conhecimentos Gerais e Cotidianos · Temas Surpresa · Teorias que Explicam o Mundo · Causa e Efeito (estilo TCC)
 
 </details>
 
