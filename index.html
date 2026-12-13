@@ -96,7 +96,7 @@ ul.lista{list-style:none;display:grid;gap:8px}
 .palco{position:relative;width:min(100%,520px);margin:0 auto;aspect-ratio:1}
 #roda{width:100%;height:100%;display:block;filter:drop-shadow(0 12px 24px rgba(76,29,149,.28))}
 #disco{transform-origin:0 0;transition:transform 4.8s cubic-bezier(.12,.7,.1,1)}
-#disco text{fill:#fff;font-weight:800;font-size:11.5px}
+#disco text{fill:#fff;font-weight:800;font-size:10.5px}
 .ponteiro{position:absolute;top:-6px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:17px solid transparent;border-right:17px solid transparent;border-top:36px solid var(--amarelo);filter:drop-shadow(0 3px 3px rgba(0,0,0,.35));z-index:2}
 
 /* ===== 5. AVISOS ===== */
@@ -228,7 +228,31 @@ const CATEGORIAS = [
 {nome:"Causa e Efeito (estilo TCC)",curto:"Causa e efeito",icone:"🔗",cor:"#b91c1c",foco:"Procure pesquisas sobre a relação entre as duas coisas e diferencie o que aparece junto do que realmente causa.",
  f:["Como a música afeta a concentração?","Como as cores influenciam o que compramos?","Como o sono afeta a memória?","Como o uso do celular à noite afeta o sono?","Como ter um animal de estimação afeta o bem-estar?","Como o hábito de ler afeta o vocabulário?"],
  i:["Como as redes sociais afetam a autoestima?","Como o trabalho remoto afeta a produtividade?","Como as telas afetam o desenvolvimento das crianças?","Como o design de um aplicativo afeta os hábitos de quem usa?","Como as áreas verdes afetam a vida nas cidades?","Como a gamificação afeta a aprendizagem?"],
- a:["Como os algoritmos de recomendação afetam nossas opiniões?","Como a inteligência artificial afeta as vagas para quem está começando?","Como a desigualdade social afeta o desempenho escolar?","Como as mudanças climáticas afetam a produção de alimentos?","Como a desinformação afeta a confiança na ciência?","Como o transporte público afeta a qualidade de vida?"]}
+ a:["Como os algoritmos de recomendação afetam nossas opiniões?","Como a inteligência artificial afeta as vagas para quem está começando?","Como a desigualdade social afeta o desempenho escolar?","Como as mudanças climáticas afetam a produção de alimentos?","Como a desinformação afeta a confiança na ciência?","Como o transporte público afeta a qualidade de vida?"]},
+{nome:"Moda",curto:"Moda",icone:"👗",cor:"#9d174d",foco:"Ligue a roupa, a marca ou a pessoa à época e ao comportamento que ela representa.",
+ f:["Quem foi Coco Chanel?","Como o jeans virou uma peça tão popular?","O que é alta-costura?","Como surgiu o tênis como calçado?","O que é uma coleção cápsula?","Para que servem as semanas de moda?"],
+ i:["Quem foi Zuzu Angel?","O que é o fast fashion?","Como a minissaia marcou os anos 1960?","O que é moda sustentável (slow fashion)?","Como os brechós mudaram o consumo de roupas?","Como as marcas de luxo criam desejo?"],
+ a:["Como a moda comunica identidade e posição social?","Qual é o impacto ambiental da indústria têxtil?","O que o New Look de Christian Dior mudou no pós-guerra?","Como a moda japonesa dos anos 1980 influenciou Paris?","O que é apropriação cultural na moda?","Como as tendências nascem e se espalham?"]},
+{nome:"Beleza",curto:"Beleza",icone:"💄",cor:"#be123c",foco:"Separe ciência de propaganda: procure o que é comprovado e quem lucra com a promessa.",
+ f:["Quem é a Maison Francis Kurkdjian na perfumaria?","Como o protetor solar protege a pele?","Como se faz um perfume?","Qual é a origem do batom?","O que são notas de topo, coração e fundo de um perfume?","Por que o cabelo tem formatos diferentes?"],
+ i:["Como os padrões de beleza mudaram ao longo da história?","Como era a maquiagem no Egito Antigo?","O que é a perfumaria de nicho?","O que significa um cosmético ser cruelty-free?","Como funciona a tintura de cabelo?","O que é o chamado índice do batom em tempos de crise?"],
+ a:["Como os filtros de redes sociais afetam a percepção da própria imagem?","Como um cosmético é testado e regulado no Brasil?","O que é greenwashing na indústria da beleza?","Como o olfato se conecta com a memória?","Como o movimento da transição capilar mudou o mercado?","Por que a indústria da beleza vende tanto a ideia de juventude?"]},
+{nome:"Entretenimento e Cultura Pop",curto:"Cultura pop",icone:"🍿",cor:"#86198f",foco:"Mostre por que isso fez sucesso e o que diz sobre o público da época.",
+ f:["Quem foi Carmen Miranda?","Como se faz um filme de animação?","Como surgiram as histórias em quadrinhos?","O que é o K-pop?","Como surgiu o videogame?","O que é o Oscar e como se escolhem os vencedores?"],
+ i:["Quem foi Walt Disney?","Por que as novelas brasileiras fazem sucesso no mundo?","O que é a jornada do herói?","Como o streaming mudou o jeito de assistir e ouvir?","O que é a cultura de fãs (fandom)?","Como os memes viraram linguagem?"],
+ a:["Como a nostalgia é usada para vender entretenimento?","O que é a indústria cultural segundo Adorno e Horkheimer?","O que é soft power e como a Coreia do Sul usa a cultura?","Como os algoritmos influenciam quais músicas viram sucesso?","O que é a cultura do cancelamento?","Como funciona a relação parassocial com celebridades?"]},
+{nome:"Em Alta",curto:"Em alta",icone:"🔥",cor:"#c2185b",foco:"É um debate atual: confira a data das fontes, porque a situação pode ter mudado.",
+ f:["O que são deepfakes?","O que é detox digital?","O que é a economia dos criadores de conteúdo?","O que é brain rot?","Como reconhecer uma notícia falsa?","O que são carros elétricos e como funcionam?"],
+ i:["O que são agentes de inteligência artificial?","Por que as apostas online (bets) viraram debate no Brasil?","Por que a escala 6x1 virou debate no Brasil?","O que se discute sobre celular nas escolas?","O que é a economia da atenção?","O que foi a COP30 em Belém?"],
+ a:["Quanta energia e água a inteligência artificial consome?","Como regular as redes sociais sem ferir a liberdade de expressão?","O que é soberania digital?","Por que as terras raras viraram disputa entre países?","Como o envelhecimento da população vai mudar o Brasil?","Quem é dono do que a inteligência artificial cria?"]},
+{nome:"Gastronomia",curto:"Gastronomia",icone:"🍲",cor:"#9a3412",foco:"Conte a origem, o processo e o que esse alimento revela sobre quem o come.",
+ f:["Como surgiu a feijoada?","Como se faz o queijo?","Como o café chegou ao Brasil?","Por que o pão cresce?","Como surgiu a pizza?","Por que a pimenta arde?"],
+ i:["O que é o umami?","Como funciona a fermentação?","Como as especiarias mudaram a história?","Quais são as influências indígenas na comida brasileira?","Para que serve o Guia Michelin?","Como funciona a conservação de alimentos?"],
+ a:["O que é a gastronomia molecular?","Como a indústria desenvolve o sabor de um produto?","O que é a reação de Maillard?","O que são indicações geográficas de alimentos?","Como o desperdício de comida acontece do campo à mesa?","Como a comida forma a identidade de um povo?"]},
+{nome:"Esportes",curto:"Esportes",icone:"⚽",cor:"#065f46",foco:"Explique as regras ou a história para alguém que nunca acompanhou esse esporte.",
+ f:["Como surgiu o futebol no Brasil?","Quem é Marta, a jogadora de futebol?","Como funciona o impedimento?","Como surgiu o vôlei?","O que são os Jogos Paralímpicos?","O que é a capoeira?"],
+ i:["Quem foi Ayrton Senna?","Como funciona o VAR?","O que é o doping e como é controlado?","Como o skate virou esporte olímpico?","Por que o futebol feminino já foi proibido no Brasil?","Como a tecnologia mudou os equipamentos esportivos?"],
+ a:["Como o esporte é usado na política?","Como a estatística mudou a forma de montar times?","O que é sportswashing?","Vale a pena para um país sediar grandes eventos?","Como os e-sports viraram uma indústria?","Como o treino em altitude afeta o corpo?"]}
 ];
 const DIF = {f:"Fácil", i:"Intermediário", a:"Avançado"};
 const DESAFIO_DIF = {f:"Explique o essencial com um bom exemplo.", i:"Conecte causas, funcionamento e consequências.", a:"Separe o que é consenso do que ainda é debatido e cite fontes confiáveis."};
@@ -251,7 +275,8 @@ const PERGUNTAS = [
 const PASSO_HISTORIA = {p:"O que aconteceu, em ordem?", d:"Monte três pontos: o que causou, o que aconteceu e o que mudou depois.", b:"causas e consequências linha do tempo"};
 const PASSO_IDEIAS = {p:"Qual é a ideia principal e o que dizem contra ela?", d:"Anote o argumento central e pelo menos uma crítica ou opinião diferente.", b:"argumentos e críticas"};
 const PASSO_EFEITO = {p:"Como uma coisa afeta a outra?", d:"Explique o caminho entre as duas e o que as pesquisas encontraram. Aparecer junto não prova que uma causa a outra.", b:"pesquisa estudo artigo efeitos"};
-const perguntasDe = cat => PERGUNTAS.map((q,i)=> i!==2 ? q : [3,4].includes(cat) ? PASSO_HISTORIA : [9,10,20].includes(cat) ? PASSO_IDEIAS : cat===21 ? PASSO_EFEITO : q);
+const PASSO_TRAJETORIA = {p:"Qual foi a trajetória?", d:"Monte três momentos: como começou, o que marcou e que influência deixou.", b:"trajetória história"};
+const perguntasDe = (cat,tema="") => PERGUNTAS.map((q,i)=> i!==2 ? q : /^Quem (é|foi) /.test(tema) ? PASSO_TRAJETORIA : [3,4].includes(cat) ? PASSO_HISTORIA : [9,10,20].includes(cat) ? PASSO_IDEIAS : cat===21 ? PASSO_EFEITO : q);
 const CRITERIOS = ["Compreensão do assunto","Qualidade da pesquisa","Capacidade de explicar","Clareza na comunicação","Memorização","Confiança durante a apresentação"];
 const REFLEXOES = ["O que aprendi hoje?","Qual foi a parte mais difícil?","O que ainda preciso estudar?","Qual informação mais me surpreendeu?"];
 
@@ -812,7 +837,7 @@ function telaPesquisa(a){
         <div class="cartao"><h3>✍️ Minhas anotações</h3><textarea data-campo="notas" rows="14" placeholder="Escreva com suas palavras. Salva automaticamente." aria-label="Anotações">${esc(a.notas)}</textarea></div>
       </div>
       <div class="pilha">
-        <div class="cartao"><h3>🎯 Roteiro de pesquisa</h3><p class="suave pequeno">Marque o que você já consegue explicar.</p>${perguntasDe(a.cat).map((q,i)=>`<div style="margin-top:8px"><label class="check"><input type="checkbox" data-campo="pergunta" data-i="${i}" ${a.perguntas[i]?"checked":""}><span><b>${i+1}. ${q.p}</b><br><span class="suave pequeno">${q.d}</span></span></label><a class="pequeno" style="margin-left:30px" href="${google(a.tema+" "+q.b)}" target="_blank" rel="noopener noreferrer">🔎 Buscar isso</a></div>`).join("")}
+        <div class="cartao"><h3>🎯 Roteiro de pesquisa</h3><p class="suave pequeno">Marque o que você já consegue explicar.</p>${perguntasDe(a.cat,a.tema).map((q,i)=>`<div style="margin-top:8px"><label class="check"><input type="checkbox" data-campo="pergunta" data-i="${i}" ${a.perguntas[i]?"checked":""}><span><b>${i+1}. ${q.p}</b><br><span class="suave pequeno">${q.d}</span></span></label><a class="pequeno" style="margin-left:30px" href="${google(a.tema+" "+q.b)}" target="_blank" rel="noopener noreferrer">🔎 Buscar isso</a></div>`).join("")}
           <button class="btn" data-acao="roteiro" style="margin-top:14px">📋 Organizar minhas anotações assim</button></div>
         <div class="cartao"><h3>🔗 Fontes consultadas</h3>
           <form data-form="fonte" class="linha" style="flex-wrap:nowrap;margin-bottom:10px"><input type="text" name="url" inputmode="url" placeholder="Cole o link aqui" aria-label="Link da fonte"><button class="btn">Adicionar</button></form>
@@ -1025,7 +1050,7 @@ const ACOES = {
   },
   "tirar-chave":()=>{ localStorage.removeItem(CHAVE_IA); render(); avisar("Chave removida."); },
   roteiro:()=>{
-    const a=S.ativo, faltam=perguntasDe(a.cat).map(q=>"## "+q.p).filter(t=>!a.notas.includes(t));
+    const a=S.ativo, faltam=perguntasDe(a.cat,a.tema).map(q=>"## "+q.p).filter(t=>!a.notas.includes(t));
     if(!faltam.length) return avisar("O roteiro já está nas suas anotações.");
     a.notas=(a.notas.trim()?a.notas.trimEnd()+"\n\n":"")+faltam.join("\n\n\n")+"\n"; salvar(); render();
   },
