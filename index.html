@@ -284,6 +284,10 @@ const CHAVE_IA = "roletaConhecimento.ia";
 const MODELO_PADRAO = "gemini-3.8-flash";
 const CRITERIOS_IA = [["compreensao",0],["explicacao",2],["clareza",3]]; /* [campo da IA, índice em CRITERIOS] */
 
+/* Posição na roleta -> categoria. Espalha as categorias entre si, sem mudar os índices salvos no histórico. */
+const ORDEM = [0,1,20,2,3,21,4,5,22,6,7,23,8,9,24,10,11,12,25,13,14,15,26,16,17,27,18,19];
+const POS = ORDEM.reduce((m,c,i)=>(m[c]=i,m),[]);
+
 /* ===== 2. ESTADO E SALVAMENTO ===== */
 const CHAVE = "roletaConhecimento.v1";
 const PADRAO = () => ({
@@ -660,7 +664,16 @@ function sortearTema(filtro){
     livres = doFiltro.filter(x=>x.t!==S.ativo?.tema);
     reiniciou = true;
   }
-  const cat = sortear([...new Set(livres.map(x=>x.c))]);
+  /* evita cair perto (3 fatias) de onde parou nas 2 últimas vezes */
+  const ultimas = S.recentes.slice(0,2).map(t=>TEMAS.find(x=>x.t===t)).filter(Boolean).map(x=>POS[x.c]);
+  const distancia = (a,b) => Math.min(Math.abs(a-b), ORDEM.length-Math.abs(a-b));
+  const todas = [...new Set(livres.map(x=>x.c))];
+  const longe = todas.filter(c=>ultimas.every(p=>distancia(POS[c],p)>3));
+  const opcoes = longe.length ? longe : todas;
+  /* peso = fração de temas que ainda restam, para as categorias se esgotarem juntas */
+  const pesos = opcoes.map(c=>livres.filter(x=>x.c===c).length / doFiltro.filter(x=>x.c===c).length);
+  let n = Math.random()*pesos.reduce((a,b)=>a+b,0);
+  const cat = opcoes[pesos.findIndex(peso=>(n-=peso)<0)] ?? opcoes.at(-1);
   const tema = sortear(livres.filter(x=>x.c===cat));
   S.usados.push(tema.t);
   return {...tema, reiniciou};
@@ -699,15 +712,18 @@ async function girar(){
   S.ativo=criarDesafio(s.t,s.c,s.d);
   S.recentes=[s.t,...S.recentes.filter(t=>t!==s.t)].slice(0,5);
   const passo=360/CATEGORIAS.length;
-  const alvo=(360-(s.c*passo+passo/2)+(Math.random()-.5)*passo*.7+360)%360;
+  const alvo=(360-(POS[s.c]*passo+passo/2)+(Math.random()-.5)*passo*.7+360)%360;
   const anterior=S.rotacao;
-  S.rotacao=anterior+360*6+((alvo-anterior%360+360)%360);
+  /* voltas e duração variam para o giro não parecer sempre igual */
+  const voltas=5+Math.floor(Math.random()*4), duracao=4200+Math.random()*1600;
+  S.rotacao=anterior+360*voltas+((alvo-anterior%360+360)%360);
   salvar();
   const disco=$("#disco"), botao=$("#btn-girar");
   botao.disabled=true; botao.textContent="Girando...";
   disco.getBoundingClientRect();
-  disco.style.transform=`rotate(${S.rotacao}deg)`;
   const rapido=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if(!rapido) disco.style.transitionDuration=duracao+"ms";
+  disco.style.transform=`rotate(${S.rotacao}deg)`;
   setTimeout(()=>{
     girando=false;
     if(tela()!=="inicio"){ render(); return; }
@@ -715,7 +731,7 @@ async function girar(){
     acabouDeSortear=true;
     if(s.reiniciou) avisar("🔄 Você usou todos os assuntos disponíveis. O banco foi reiniciado!");
     ir("desafio");
-  }, rapido?800:5000);
+  }, rapido?800:duracao+200);
 }
 
 /* ===== 7. TELAS ===== */
@@ -746,7 +762,7 @@ const cartaoStat = (v,r) => `<div class="cartao stat"><b>${v}</b><span class="su
 function roda(){
   const passo=360/CATEGORIAS.length, R=190;
   const pt=(a,r)=>{ const rad=(a-90)*Math.PI/180; return (r*Math.cos(rad)).toFixed(2)+" "+(r*Math.sin(rad)).toFixed(2); };
-  const fatias=CATEGORIAS.map((c,i)=>`<path d="M0 0 L${pt(i*passo,R)} A${R} ${R} 0 0 1 ${pt((i+1)*passo,R)} Z" fill="${c.cor}" stroke="#fff" stroke-width="1.5"><title>${c.nome}</title></path>
+  const fatias=ORDEM.map(ci=>CATEGORIAS[ci]).map((c,i)=>`<path d="M0 0 L${pt(i*passo,R)} A${R} ${R} 0 0 1 ${pt((i+1)*passo,R)} Z" fill="${c.cor}" stroke="#fff" stroke-width="1.5"><title>${c.nome}</title></path>
     <text transform="rotate(${i*passo+passo/2-90})" x="${R-9}" y="4" text-anchor="end">${c.curto} ${c.icone}</text>`).join("");
   return `<div class="palco"><div class="ponteiro"></div><svg id="roda" viewBox="-200 -200 400 400" role="img" aria-label="Roleta com ${CATEGORIAS.length} categorias">
     <circle r="198" fill="#4c1d95"/><g id="disco" style="transform:rotate(${S.rotacao}deg)">${fatias}</g>
